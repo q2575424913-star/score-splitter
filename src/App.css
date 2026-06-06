@@ -1,0 +1,681 @@
+/* ─── 全局 ─────────────────────────────────────── */
+
+:root {
+  --primary: #4361ee;
+  --primary-hover: #3a56d4;
+  --success: #2ec4b6;
+  --danger: #e63946;
+  --warn: #f4a261;
+  --bg: #f8f9fa;
+  --card-bg: #ffffff;
+  --text: #212529;
+  --text-muted: #6c757d;
+  --border: #dee2e6;
+  --radius: 8px;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+/* ─── App 容器 ────────────────────────────────── */
+
+.app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+  min-height: 100vh;
+}
+
+.app-header {
+  text-align: center;
+  padding: 24px 0 12px;
+}
+
+.app-header h1 {
+  font-size: 28px;
+  color: var(--primary);
+}
+
+.subtitle {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+/* ─── 步骤指示器 ──────────────────────────────── */
+
+.steps-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin: 20px 0 32px;
+}
+
+.step-dot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+}
+
+.step-dot:hover {
+  background: #e9ecef;
+}
+
+.step-dot.active {
+  background: #eef0ff;
+}
+
+.step-dot .step-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--border);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.step-dot.active .step-num {
+  background: var(--primary);
+  color: #fff;
+}
+
+.step-dot.done .step-num {
+  background: var(--success);
+  color: #fff;
+}
+
+.step-dot .step-label {
+  font-size: 12px;
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+
+.step-dot.active .step-label {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.step-line {
+  width: 40px;
+  height: 2px;
+  background: var(--border);
+}
+
+/* ─── 步骤面板 ────────────────────────────────── */
+
+.step {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 28px;
+}
+
+.step h2 {
+  font-size: 20px;
+  margin-bottom: 20px;
+  color: var(--text);
+  border-bottom: 2px solid var(--primary);
+  padding-bottom: 10px;
+}
+
+.step h3 {
+  font-size: 16px;
+  margin: 16px 0 8px;
+}
+
+/* ─── 导入区域 ────────────────────────────────── */
+
+.import-methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+
+.import-section {
+  background: #f8f9fa;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.paste-area {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 13px;
+  resize: vertical;
+  background: #fff;
+}
+
+.file-upload-area {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  text-align: center;
+}
+
+.file-input {
+  font-size: 14px;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+/* ─── 按钮 ────────────────────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 500;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn-outline {
+  background: #fff;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: #f1f3f5;
+}
+
+.btn-success {
+  background: var(--success);
+  color: #fff;
+}
+
+.btn-success:hover:not(:disabled) {
+  background: #25a99d;
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #c1121f;
+}
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.btn-lg {
+  padding: 12px 28px;
+  font-size: 16px;
+}
+
+.btn-xl {
+  padding: 16px 40px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+/* ─── 表单 ────────────────────────────────────── */
+
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.form-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.form-input {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.form-input.narrow {
+  width: 80px;
+}
+
+.form-select {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.radio-group {
+  display: flex;
+  gap: 20px;
+}
+
+.radio-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.radio-label input {
+  margin-right: 4px;
+}
+
+.radio-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-left: 20px;
+}
+
+.formula-hint {
+  background: #eef0ff;
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 13px;
+  margin: 12px 0;
+  color: var(--primary);
+}
+
+/* ─── 组件表头 ────────────────────────────────── */
+
+.components-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 20px 0 10px;
+}
+
+.components-header h3 {
+  margin: 0;
+}
+
+.components-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+
+.components-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.components-table th,
+.components-table td {
+  padding: 8px;
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 14px;
+}
+
+.components-table th {
+  background: #f1f3f5;
+  font-weight: 600;
+}
+
+/* ─── 学生表格 ────────────────────────────────── */
+
+.student-table-container {
+  margin-top: 16px;
+}
+
+.student-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10px;
+}
+
+.student-table th,
+.student-table td {
+  padding: 8px;
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 14px;
+}
+
+.student-table th {
+  background: #f1f3f5;
+  font-weight: 600;
+}
+
+.cell-input {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 4px 6px;
+  font-size: 14px;
+  text-align: center;
+  width: 100%;
+  border-radius: 4px;
+  transition: border-color 0.2s;
+}
+
+.cell-input:hover,
+.cell-input:focus {
+  border-color: var(--primary);
+  outline: none;
+  background: #fff;
+}
+
+.score-input {
+  width: 70px;
+}
+
+/* ─── NumericInput 校验态 ─────────────────────── */
+
+.numeric-input-invalid {
+  border-color: #e63946 !important;
+  background-color: #fff5f5 !important;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(230, 57, 70, 0.2);
+}
+
+.narrow-input {
+  width: 80px;
+}
+
+.student-count {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ─── 验证消息 ────────────────────────────────── */
+
+.validation-msg {
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 500;
+  margin: 10px 0;
+}
+
+.validation-msg.valid {
+  background: #d4edda;
+  color: #155724;
+}
+
+.validation-msg.invalid {
+  background: #fff3cd;
+  color: #856404;
+}
+
+/* ─── 消息提示 ────────────────────────────────── */
+
+.message {
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: #e2f0ff;
+  color: #004085;
+  font-size: 14px;
+  margin: 12px 0;
+}
+
+/* ─── 生成设置 ────────────────────────────────── */
+
+.generate-settings {
+  max-width: 600px;
+}
+
+.generate-btn-area {
+  text-align: center;
+  margin: 28px 0 16px;
+}
+
+.regenerate-hint {
+  background: #f1f3f5;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ─── 结果 ────────────────────────────────────── */
+
+.result-summary {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #f8f9fa;
+  border-radius: var(--radius);
+}
+
+.summary-item {
+  font-size: 14px;
+}
+
+.summary-item.ok {
+  color: #155724;
+}
+
+.summary-item.warn {
+  color: #856404;
+}
+
+.export-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.copy-msg {
+  font-size: 13px;
+  color: var(--success);
+  font-weight: 500;
+}
+
+.result-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 16px;
+}
+
+.result-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.result-table th,
+.result-table td {
+  padding: 8px 6px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.result-table th {
+  background: #f1f3f5;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+
+.result-table th small {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.name-cell {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.score-cell.original {
+  font-weight: 700;
+  background: #f8f9fa;
+}
+
+.score-cell.match {
+  color: #155724;
+  font-weight: 600;
+}
+
+.score-cell.mismatch {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.score-edit-input {
+  width: 55px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px;
+  font-size: 13px;
+  text-align: center;
+  background: #fffef5;
+}
+
+.score-edit-input:focus {
+  border-color: var(--primary);
+  outline: none;
+  background: #fff;
+}
+
+.row-warning {
+  background: #fff9e6;
+}
+
+.status-ok {
+  color: #155724;
+  font-size: 13px;
+}
+
+.status-warn {
+  color: #856404;
+  font-size: 13px;
+  cursor: help;
+}
+
+.edit-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+/* ─── 安全提示 ────────────────────────────────── */
+
+.safety-notice {
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin: 16px 0;
+  font-size: 13px;
+  color: #856404;
+}
+
+.safety-notice p {
+  margin: 0;
+}
+
+/* ─── 步骤导航 ────────────────────────────────── */
+
+.step-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* ─── Footer ──────────────────────────────────── */
+
+.app-footer {
+  text-align: center;
+  padding: 24px 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ─── 响应式 ──────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .import-methods {
+    grid-template-columns: 1fr;
+  }
+
+  .step {
+    padding: 16px;
+  }
+
+  .app {
+    padding: 10px;
+  }
+
+  .app-header h1 {
+    font-size: 22px;
+  }
+
+  .step-actions {
+    flex-direction: column;
+  }
+
+  .step-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
