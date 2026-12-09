@@ -1,7 +1,7 @@
 /**
  * 成绩生成算法 —— "候选生成 + 评分选择"
  *
- * 统一公式：总分 = round(Σ(score_i × ratio_i))
+ * 总分 = Σ(score_i × ratio_i)，可选择将总分四舍五入。
  * 对每个学生独立生成多个候选小分组合，根据多维惩罚函数评分，
  * 选择惩罚分最低的方案作为最终结果。
  */
@@ -12,7 +12,7 @@ import type {
 } from '../types';
 import {
   SeededRNG, roundInt, clamp,
-  calculateTotal,
+  createTotalEvaluator,
 } from './utils';
 
 // ─── 类型 ───────────────────────────────────────────────
@@ -31,7 +31,7 @@ function generateOneCandidate(
   student: Student,
   components: ScoreComponent[],
   totalFullScore: number,
-  rng: SeededRNG,
+  rng?: SeededRNG,
 ): number[] {
   const n = components.length;
   const targetRate = totalFullScore > 0
@@ -48,7 +48,7 @@ function generateOneCandidate(
 
     // 添加随机波动 (±15%)
     const noiseRange = comp.maxScore * 0.15;
-    const noise = (rng.next() - 0.5) * 2 * noiseRange;
+    const noise = rng ? (rng.next() - 0.5) * 2 * noiseRange : 0;
     let score = roundInt(idealScore + noise);
 
     // 确保在合法范围内
@@ -63,8 +63,8 @@ function generateOneCandidate(
 /** 微调小分使计算结果接近目标总分 */
 function adjustToTarget(
   subScores: number[],
-  targetTotal: number,
   components: ScoreComponent[],
+  evaluateTotal: ReturnType<typeof createTotalEvaluator>,
   tolerance: number,
   rng: SeededRNG,
 ): { subScores: number[]; success: boolean } {
@@ -73,8 +73,7 @@ function adjustToTarget(
   const adjusted = [...subScores];
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const curTotal = calculateTotal(adjusted, components);
-    const diff = targetTotal - curTotal;
+    const { difference: diff } = evaluateTotal(adjusted);
 
     if (Math.abs(diff) <= tolerance) {
       return { subScores: adjusted, success: true };
@@ -123,14 +122,13 @@ interface ScoreContext {
 /** 对候选小分组合计算惩罚分（越低越好） */
 function scoreCandidate(
   subScores: number[],
-  calculatedTotal: number,
+  error: number,
   ctx: ScoreContext,
 ): number {
   let penalty = 0;
   const n = subScores.length;
 
   // 1. 误差惩罚（最高优先级）
-  const error = Math.abs(calculatedTotal - ctx.student.totalScore);
   penalty += error * 1000;
 
   // 2. 内部重复惩罚：同一学生小分完全相同
@@ -205,8 +203,9 @@ function scoreCandidate(
 export function generateSubScores(params: GenerateParams): GenerateResult {
   const {
     students, components, style,
-    totalFullScore, tolerance, seed,
+    totalFullScore, tolerance: requestedTolerance, roundTotal = true, seed,
   } = params;
+  const tolerance = roundTotal ? requestedTolerance : 0;
 
   const actualSeed = seed ?? Math.floor(Math.random() * 2147483647);
   const rng = new SeededRNG(actualSeed);
@@ -220,6 +219,7 @@ export function generateSubScores(params: GenerateParams): GenerateResult {
 
   for (let si = 0; si < students.length; si++) {
     const student = students[si];
+    const evaluateTotal = createTotalEvaluator(components, student.totalScore, roundTotal);
     const prevResult = si > 0 ? results[si - 1] : null;
 
     const ctx: ScoreContext = {
@@ -236,32 +236,32 @@ export function generateSubScores(params: GenerateParams): GenerateResult {
     const candidates: Candidate[] = [];
 
     for (let c = 0; c < CANDIDATE_COUNT; c++) {
-      let subScores = generateOneCandidate(student, components, totalFullScore, rng);
+      // 精确模式额外尝试不加随机波动的方案。
+      const initialScores = generateOneCandidate(
+        student, components, totalFullScore, !roundTotal && c === 0 ? undefined : rng,
+      );
 
       // 微调以接近目标总分
       const adjusted = adjustToTarget(
-        subScores, student.totalScore,
-        components, tolerance, rng,
+        initialScores, components, evaluateTotal, tolerance, rng,
       );
+      let subScores = adjusted.subScores;
 
-      if (!adjusted.success) {
+      if (roundTotal && !adjusted.success) {
         // 尝试放宽 tolerance 再调一次
         const relaxed = adjustToTarget(
-          adjusted.subScores, student.totalScore,
-          components, tolerance + 1, rng,
+          subScores, components, evaluateTotal, tolerance + 1, rng,
         );
         subScores = relaxed.subScores;
-      } else {
-        subScores = adjusted.subScores;
       }
 
-      const calculatedTotal = calculateTotal(subScores, components);
-      const error = Math.abs(calculatedTotal - student.totalScore);
+      const { calculatedTotal, difference } = evaluateTotal(subScores);
+      const error = Math.abs(difference);
 
       // 严格检查误差
-      if (error > tolerance + 1) continue;
+      if (roundTotal && error > tolerance + 1) continue;
 
-      const penalty = scoreCandidate(subScores, calculatedTotal, ctx);
+      const penalty = scoreCandidate(subScores, error, ctx);
       candidates.push({ subScores, calculatedTotal, error, penalty });
     }
 
@@ -270,15 +270,19 @@ export function generateSubScores(params: GenerateParams): GenerateResult {
       // 直接用能匹配上的最佳方案
       for (let c = 0; c < CANDIDATE_COUNT; c++) {
         const subScores = generateOneCandidate(student, components, totalFullScore, rng);
-        const calculatedTotal = calculateTotal(subScores, components);
-        const error = Math.abs(calculatedTotal - student.totalScore);
-        const penalty = scoreCandidate(subScores, calculatedTotal, ctx);
+        const { calculatedTotal, difference } = evaluateTotal(subScores);
+        const error = Math.abs(difference);
+        const penalty = scoreCandidate(subScores, error, ctx);
         candidates.push({ subScores, calculatedTotal, error, penalty });
       }
     }
 
     // 第三步：按惩罚分排序，选最优
-    candidates.sort((a, b) => a.penalty - b.penalty);
+    if (roundTotal) {
+      candidates.sort((a, b) => a.penalty - b.penalty);
+    } else {
+      candidates.sort((a, b) => a.error - b.error || a.penalty - b.penalty);
+    }
 
     const best = candidates[0];
     if (!best) {
@@ -287,14 +291,14 @@ export function generateSubScores(params: GenerateParams): GenerateResult {
         const rate = student.totalScore / (totalFullScore || 100);
         return clamp(roundInt(rate * comp.maxScore), 0, comp.maxScore);
       });
-      const calcTotal = calculateTotal(fallbackScores, components);
+      const { calculatedTotal, difference } = evaluateTotal(fallbackScores);
       results.push({
         studentId: student.studentId,
         name: student.name,
         originalTotal: student.totalScore,
         subScores: fallbackScores,
-        calculatedTotal: calcTotal,
-        error: Math.abs(calcTotal - student.totalScore),
+        calculatedTotal,
+        error: Math.abs(difference),
         warning: '无法生成理想方案，请手动调整',
         status: 'warning',
       });
@@ -312,9 +316,13 @@ export function generateSubScores(params: GenerateParams): GenerateResult {
       prevSubScoresByComponent.set(i, best.subScores[i]);
     }
 
-    const warning = best.error > tolerance
-      ? `误差 ${best.error} 分（超出容忍度）`
-      : undefined;
+    const exceedsTolerance = best.error > tolerance;
+    let warning: string | undefined;
+    if (exceedsTolerance) {
+      warning = roundTotal
+        ? `误差 ${best.error} 分（超出容忍度）`
+        : `未找到精确匹配的整数小分（误差 ${best.error} 分）`;
+    }
 
     results.push({
       studentId: student.studentId,
@@ -324,7 +332,7 @@ export function generateSubScores(params: GenerateParams): GenerateResult {
       calculatedTotal: best.calculatedTotal,
       error: best.error,
       warning,
-      status: best.error > tolerance ? 'warning' : 'ok',
+      status: exceedsTolerance ? 'warning' : 'ok',
     });
   }
 
@@ -338,12 +346,14 @@ export function recalculateForStudent(
   subScores: number[],
   components: ScoreComponent[],
   originalTotal: number,
+  roundTotal = true,
 ): { calculatedTotal: number; error: number; status: 'ok' | 'warning' } {
-  const calculatedTotal = calculateTotal(subScores, components);
-  const error = Math.abs(calculatedTotal - originalTotal);
+  const evaluateTotal = createTotalEvaluator(components, originalTotal, roundTotal);
+  const { calculatedTotal, difference } = evaluateTotal(subScores);
+  const error = Math.abs(difference);
   return {
     calculatedTotal,
     error,
-    status: error <= 1 ? 'ok' : 'warning',
+    status: error <= (roundTotal ? 1 : 0) ? 'ok' : 'warning',
   };
 }

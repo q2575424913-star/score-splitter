@@ -26,11 +26,14 @@ const App: React.FC = () => {
   // 步骤 3 数据
   const [style, setStyle] = useState<GenStyle>('balanced');
   const [tolerance, setTolerance] = useState(0);
+  const [roundTotal, setRoundTotal] = useState(true);
   const [seedInput, setSeedInput] = useState('');
 
   // 步骤 4 数据
   const [results, setResults] = useState<StudentResult[]>([]);
   const [usedSeed, setUsedSeed] = useState<number>(0);
+  const [resultRoundTotal, setResultRoundTotal] = useState(true);
+  const hasCurrentResults = results.length > 0 && resultRoundTotal === roundTotal;
 
   // 生成小分
   const handleGenerate = useCallback(() => {
@@ -50,16 +53,18 @@ const App: React.FC = () => {
       style,
       totalFullScore,
       tolerance,
+      roundTotal,
       seed: isNaN(seed as number) ? undefined : seed,
     });
 
     setResults(genResult.results);
     setUsedSeed(genResult.seed);
+    setResultRoundTotal(roundTotal);
     // 如果用户没设置种子，回填生成的种子
     if (!seedInput.trim()) {
       setSeedInput(String(genResult.seed));
     }
-  }, [students, components, style, totalFullScore, tolerance, seedInput]);
+  }, [students, components, style, totalFullScore, tolerance, roundTotal, seedInput]);
 
   // 重新生成（复用当前种子或生成新种子）
   const handleRegenerate = useCallback(() => {
@@ -73,13 +78,15 @@ const App: React.FC = () => {
         style,
         totalFullScore,
         tolerance,
+        roundTotal,
         seed: undefined,
       });
       setResults(genResult.results);
       setUsedSeed(genResult.seed);
+      setResultRoundTotal(roundTotal);
       setSeedInput(String(genResult.seed));
     }, 0);
-  }, [students, components, style, totalFullScore, tolerance]);
+  }, [students, components, style, totalFullScore, tolerance, roundTotal]);
 
   // 生成按钮的处理（考虑是第一次生成还是重新生成）
   const handleGenerateClick = useCallback(() => {
@@ -118,7 +125,7 @@ const App: React.FC = () => {
         </div>
         <div className="step-line" />
         <div className={`step-dot ${step === 4 ? 'active' : ''}`}
-             onClick={() => results.length > 0 && setStep(4)}>
+             onClick={() => hasCurrentResults && setStep(4)}>
           <span className="step-num">4</span>
           <span className="step-label">检查导出</span>
         </div>
@@ -148,11 +155,13 @@ const App: React.FC = () => {
             onStyleChange={setStyle}
             tolerance={tolerance}
             onToleranceChange={setTolerance}
+            roundTotal={roundTotal}
+            onRoundTotalChange={setRoundTotal}
             seed={seedInput}
             onSeedChange={setSeedInput}
             onGenerate={handleGenerateClick}
             onBack={() => setStep(2)}
-            hasResults={results.length > 0}
+            hasResults={hasCurrentResults}
             onNext={() => setStep(4)}
           />
         )}
@@ -162,6 +171,7 @@ const App: React.FC = () => {
             onResultsChange={setResults}
             components={components}
             seed={usedSeed}
+            roundTotal={resultRoundTotal}
             onBack={() => setStep(3)}
           />
         )}

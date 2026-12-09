@@ -40,7 +40,7 @@ export function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
 }
 
-/** 统一计算总分：round(Σ(score_i × ratio_i)) */
+/** 四舍五入模式：round(Σ(score_i × ratio_i)) */
 export function calculateTotal(
   subScores: number[],
   components: { ratio: number }[],
@@ -50,6 +50,48 @@ export function calculateTotal(
     sum += subScores[i] * components[i].ratio;
   }
   return roundInt(sum);
+}
+
+function decimalParts(value: number): { integer: bigint; places: number } {
+  const [significand, exponent = '0'] = value.toString().split('e');
+  const [whole, fraction = ''] = significand.split('.');
+  return {
+    integer: BigInt(whole + fraction),
+    places: fraction.length - Number(exponent),
+  };
+}
+
+/** 按生成设置计算总分和差值，小分使用整数。 */
+export function createTotalEvaluator(
+  components: { ratio: number }[],
+  targetTotal: number,
+  roundTotal: boolean,
+): (subScores: number[]) => { calculatedTotal: number; difference: number } {
+  if (roundTotal) {
+    return subScores => {
+      const calculatedTotal = calculateTotal(subScores, components);
+      return { calculatedTotal, difference: targetTotal - calculatedTotal };
+    };
+  }
+
+  // 将权重和目标总分转成相同尺度的整数，避免浮点误差影响精确匹配。
+  const target = decimalParts(targetTotal);
+  const ratios = components.map(component => decimalParts(component.ratio));
+  const places = Math.max(0, target.places, ...ratios.map(ratio => ratio.places));
+  const scale = ({ integer, places: valuePlaces }: ReturnType<typeof decimalParts>) =>
+    integer * 10n ** BigInt(places - valuePlaces);
+  const scaledTarget = scale(target);
+  const scaledRatios = ratios.map(scale);
+  const fromScaled = (value: bigint) => Number(`${value}e-${places}`);
+
+  return subScores => {
+    const sum = subScores.reduce((total, score, index) =>
+      total + BigInt(score) * scaledRatios[index], 0n);
+    return {
+      calculatedTotal: fromScaled(sum),
+      difference: fromScaled(scaledTarget - sum),
+    };
+  };
 }
 
 /** 计算各项得分率 */

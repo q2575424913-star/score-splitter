@@ -36,6 +36,7 @@ export interface GenerateParams {
   style: GenStyle;
   totalFullScore: number;
   tolerance: number;
+  roundTotal?: boolean;
   seed?: number;
 }
 

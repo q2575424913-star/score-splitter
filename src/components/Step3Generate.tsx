@@ -6,6 +6,8 @@ interface Props {
   onStyleChange: (s: GenStyle) => void;
   tolerance: number;
   onToleranceChange: (t: number) => void;
+  roundTotal: boolean;
+  onRoundTotalChange: (roundTotal: boolean) => void;
   seed: string;
   onSeedChange: (s: string) => void;
   onGenerate: () => void;
@@ -17,6 +19,7 @@ interface Props {
 const Step3Generate: React.FC<Props> = ({
   style, onStyleChange,
   tolerance, onToleranceChange,
+  roundTotal, onRoundTotalChange,
   seed, onSeedChange,
   onGenerate, onBack, hasResults, onNext,
 }) => {
@@ -76,9 +79,24 @@ const Step3Generate: React.FC<Props> = ({
 
         <div className="form-row">
           <label className="form-label">
+            加权总分是否四舍五入：
+            <select
+              value={roundTotal ? 'round' : 'exact'}
+              onChange={e => onRoundTotalChange(e.target.value === 'round')}
+              className="form-select"
+            >
+              <option value="round">是，四舍五入到整数</option>
+              <option value="exact">否，要求加权总分精确匹配</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="form-row">
+          <label className="form-label">
             误差容忍度：
             <select
-              value={tolerance}
+              value={roundTotal ? tolerance : 0}
+              disabled={!roundTotal}
               onChange={e => onToleranceChange(parseInt(e.target.value))}
               className="form-select"
             >
@@ -87,7 +105,9 @@ const Step3Generate: React.FC<Props> = ({
             </select>
           </label>
           <span className="hint">
-            如果无法完全匹配，可放宽到 1 分误差。生成结果中的误差会被标记提醒。
+            {roundTotal
+              ? '如果无法完全匹配，可放宽到 1 分误差。生成结果中的误差会被标记提醒。'
+              : '精确匹配模式的容忍度为 0 分。未找到精确匹配的成绩会标记警告。'}
           </span>
         </div>
 
