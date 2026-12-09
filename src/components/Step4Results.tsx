@@ -10,11 +10,12 @@ interface Props {
   onResultsChange: (results: StudentResult[]) => void;
   components: ScoreComponent[];
   seed: number;
+  roundTotal: boolean;
   onBack: () => void;
 }
 
 const Step4Results: React.FC<Props> = ({
-  results, onResultsChange, components, seed, onBack,
+  results, onResultsChange, components, seed, roundTotal, onBack,
 }) => {
   const [copyMsg, setCopyMsg] = useState('');
   const [editingCell, setEditingCell] = useState<{ studentIdx: number; compIdx: number } | null>(null);
@@ -29,16 +30,16 @@ const Step4Results: React.FC<Props> = ({
 
     // 统一公式重新计算
     const recalc = recalculateForStudent(
-      newSubScores, components, student.originalTotal,
+      newSubScores, components, student.originalTotal, roundTotal,
     );
     student.calculatedTotal = recalc.calculatedTotal;
     student.error = recalc.error;
     student.status = recalc.status;
-    student.warning = recalc.error > 1 ? `误差 ${recalc.error} 分` : (recalc.error > 0 ? `误差 ${recalc.error} 分` : undefined);
+    student.warning = recalc.error > 0 ? `误差 ${recalc.error} 分` : undefined;
 
     updated[studentIdx] = student;
     onResultsChange(updated);
-  }, [results, components, onResultsChange]);
+  }, [results, components, roundTotal, onResultsChange]);
 
   // 导出 Excel
   const handleExport = useCallback(() => {
